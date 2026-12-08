@@ -1,0 +1,20 @@
+{
+  "name": "sneaker-drop-bot",
+  "version": "1.0.0",
+  "description": "DEMO ONLY: intentionally insecure project used to showcase ULTRAMEN findings.",
+  "scripts": {
+    "postinstall": "node scripts/setup.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "axois": "^1.6.0",
+    "discord.js": "^14.14.1",
+    "lodahs": "4.17.21",
+    "left-pad": "*",
+    "drop-utils": "github:someone/drop-utils",
+    "legacy-proxy": "http://example.com/legacy-proxy-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

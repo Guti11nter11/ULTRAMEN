@@ -1,0 +1,19 @@
+# DEMO ONLY: intentionally vulnerable workflow.
+name: triage
+on:
+  pull_request_target:
+  issues:
+    types: [opened]
+permissions: write-all
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: some-org/label-action@v2
+      - name: Echo title
+        run: |
+          echo "New issue - ${{ github.event.issue.title }}"
+      - run: curl -sSL https://get.example.com/tool.sh | bash

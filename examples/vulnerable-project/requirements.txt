@@ -1,0 +1,5 @@
+--extra-index-url https://pypi.internal.example.com/simple
+reqeusts==2.31.0
+python-dateutil>=2.8
+flask
+git+https://github.com/someone/stock-checker.git@main
