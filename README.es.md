@@ -46,8 +46,9 @@ El catálogo completo de reglas está en [docs/RULES.md](docs/RULES.md).
 ## Principios
 
 - **Offline y privado:** nada sale de tu máquina.
-- **Poco ruido:** un test de regresión analiza toda la librería estándar de Python en
-  cada ejecución de la CI y exige **cero hallazgos**.
+- **Poco ruido y buena detección:** en cada ejecución de la CI se analiza toda la librería
+  estándar de Python. Su código debe dar **cero hallazgos**, y todas las claves privadas
+  reales que CPython incluye en sus tests de TLS deben **detectarse**.
 - **Nunca imprime secretos completos:** todo queda redactado.
 - **IDs de regla estables** para usarlos en políticas de CI.
 

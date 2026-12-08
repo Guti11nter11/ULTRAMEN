@@ -1,21 +1,53 @@
-"""False-positive regression: the CPython standard library is large, real-world
-code full of URLs, crypto, subprocess calls and example credentials in docs.
-ULTRAMEN must report nothing on it."""
+"""Precision and recall on real-world code: the CPython standard library.
+
+* Precision: library code full of URLs, crypto, subprocess calls and example
+  credentials in docstrings must produce zero findings.
+* Recall: CPython's own test suite ships real private keys for its TLS tests
+  (``test/certdata``). Where that directory is installed, every one of them
+  must be reported, and nothing but private keys may be reported there.
+"""
 
 import os
 import sysconfig
 from pathlib import Path
 
+import pytest
+
 from ultramen.engine import scan_path
 
+STDLIB = Path(sysconfig.get_paths()["stdlib"])
+TEST_DIRS = ("test/", "idlelib/idle_test/", "tkinter/test/", "unittest/test/", "lib2to3/tests/")
 
-def test_stdlib_has_no_findings():
-    stdlib = Path(sysconfig.get_paths()["stdlib"])
-    assert (stdlib / "os.py").is_file()
-    result = scan_path(stdlib)
-    assert result.files_scanned > 500
-    offenders = [f"{f.rule.id} {f.path}:{f.line} {f.message}" for f in result.findings]
+
+@pytest.fixture(scope="module")
+def stdlib_result():
+    assert (STDLIB / "os.py").is_file()
+    return scan_path(STDLIB)
+
+
+def test_stdlib_library_code_has_no_findings(stdlib_result):
+    assert stdlib_result.files_scanned > 500
+    offenders = [
+        f"{f.rule.id} {f.path}:{f.line} {f.message}"
+        for f in stdlib_result.findings
+        if not f.path.startswith(TEST_DIRS)
+    ]
     assert offenders == [], "\n".join(offenders[:20])
+
+
+def test_stdlib_test_keys_are_all_detected(stdlib_result):
+    certdata = STDLIB / "test" / "certdata"
+    if not certdata.is_dir():
+        pytest.skip("CPython test suite not installed on this interpreter")
+    expected = {
+        f"test/certdata/{p.name}"
+        for p in certdata.glob("*.pem")
+        if "PRIVATE KEY-----" in p.read_text(encoding="utf-8", errors="replace")
+    }
+    found = {f.path for f in stdlib_result.findings if f.rule.id == "UM302"}
+    assert expected and expected <= found
+    in_certdata = {f.rule.id for f in stdlib_result.findings if f.path.startswith("test/certdata/")}
+    assert in_certdata <= {"UM302"}
 
 
 def test_this_repository_is_clean():

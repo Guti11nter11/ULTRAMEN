@@ -144,9 +144,9 @@ internal-reqeusts==1.0  # ultramen:ignore UM101
 - **Offline and private.** Nothing leaves your machine. No telemetry, no API calls.
 - **Low noise.** Install-time heuristics apply only to code that runs automatically
   on install, so ordinary application code that makes HTTP requests is not flagged.
-  A regression test scans the whole CPython standard library on every CI run and
-  requires **zero findings**; during development, 7,686 files of the standard library
-  plus popular packages (cryptography, pandas, urllib3, httpx…) also scanned clean.
+  A regression test scans the whole CPython standard library on every CI run
+  (Linux, macOS, Windows): library code must produce **zero findings**, and every real
+  private key that CPython ships for its own TLS tests must be **detected**.
 - **Secrets are never printed.** Every matched credential is redacted, so reports are
   safe to upload as CI artifacts.
 - **Stable rule IDs** that you can rely on in CI policies.
