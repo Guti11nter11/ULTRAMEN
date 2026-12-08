@@ -7,6 +7,7 @@ import re
 import shlex
 from collections import defaultdict
 from collections.abc import Iterator
+from pathlib import Path
 from urllib.parse import urlparse
 
 from .. import rules
@@ -58,13 +59,14 @@ def _scan_manifest(ctx: FileContext) -> Iterator[Finding]:
     if not isinstance(data, dict):
         return
 
+    local = _workspace_packages(ctx)
     for section in DEP_SECTIONS:
         deps = data.get(section)
         if not isinstance(deps, dict):
             continue
         for name, spec in deps.items():
-            if not isinstance(spec, str):
-                continue
+            if not isinstance(spec, str) or name in local:
+                continue  # monorepo packages resolve locally, never from the registry
             line = ctx.find_line(f'"{name}"')
             hit = find_typosquat_target(name, "npm")
             if hit:
@@ -92,6 +94,47 @@ def _scan_manifest(ctx: FileContext) -> Iterator[Finding]:
             for rule, _ln, msg, _snip in scan_install_code(cmd):
                 yield ctx.finding(rule, f"{hook} script: {msg}", line)
             yield from _scan_invoked_files(ctx, hook, cmd)
+
+
+def _workspace_names(manifest: Path) -> frozenset[str]:
+    """Names of the packages an npm/yarn workspace root declares."""
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return frozenset()
+    ws = data.get("workspaces") if isinstance(data, dict) else None
+    if isinstance(ws, dict):
+        ws = ws.get("packages")
+    if not isinstance(ws, list):
+        return frozenset()
+    names: set[str] = set()
+    base = manifest.parent
+    for pattern in ws:
+        if not isinstance(pattern, str) or ".." in pattern or pattern.startswith("/"):
+            continue
+        for pkg in base.glob(pattern.rstrip("/") + "/package.json"):
+            try:
+                name = json.loads(pkg.read_text(encoding="utf-8", errors="replace")).get("name")
+            except (OSError, json.JSONDecodeError, AttributeError):
+                continue
+            if isinstance(name, str):
+                names.add(name)
+    return frozenset(names)
+
+
+def _workspace_packages(ctx: FileContext) -> frozenset[str]:
+    """Local packages visible to this manifest: its own workspaces and any ancestor's."""
+    root = ctx.root.resolve()
+    current = (root / ctx.rel).resolve().parent
+    names: set[str] = set()
+    while True:
+        manifest = current / "package.json"
+        if manifest.is_file():
+            names |= _workspace_names(manifest)
+        if current == root or root not in current.parents:
+            break
+        current = current.parent
+    return frozenset(names)
 
 
 def _scan_invoked_files(ctx: FileContext, hook: str, cmd: str) -> Iterator[Finding]:

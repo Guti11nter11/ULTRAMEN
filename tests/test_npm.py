@@ -121,3 +121,20 @@ def test_broken_json_is_ignored(project):
     root = project({"package.json": "{not json"})
     res = scan_path(root)
     assert res.findings == [] and res.errors == []
+
+
+def test_workspace_packages_are_not_flagged(project):
+    root = project(
+        {
+            "package.json": json.dumps({"private": True, "workspaces": ["packages/*", "apps/*"]}),
+            "packages/core/package.json": json.dumps({"name": "@acme/core"}),
+            "packages/lodahs/package.json": json.dumps({"name": "lodahs"}),
+            "apps/web/package.json": json.dumps(
+                {"dependencies": {"@acme/core": "*", "lodahs": "*", "left-pad": "*"}}
+            ),
+        }
+    )
+    res = scan_path(root)
+    # only the real registry dependency is reported
+    assert [(f.rule.id, f.path) for f in res.findings] == [("UM108", "apps/web/package.json")]
+    assert "left-pad" in res.findings[0].message

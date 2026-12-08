@@ -17,3 +17,4 @@ All notable changes to this project are documented here. The format follows
 - Text, JSON, SARIF 2.1.0 and Markdown output.
 - `.ultramenignore` and inline `ultramen:ignore` suppressions.
 - Composite GitHub Action and pre-commit hook.
+- npm/yarn workspace packages (monorepos) are recognised as local and not flagged.

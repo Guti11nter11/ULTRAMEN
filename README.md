@@ -163,6 +163,12 @@ for f in result.at_or_above(Severity.HIGH):
     print(f.rule.id, f.path, f.line, f.message)
 ```
 
+## Used by
+
+- [COOKGROUP_FINAL / Koyrax](https://github.com/Guti11nter11/COOKGROUP_FINAL): Discord information bot for a ~1,000-member
+  tickets, sneakers and collectibles community (Cloudflare Worker + 27 GitHub Actions workflows).
+  Scanning it surfaced a monorepo false positive that is now fixed.
+
 ## Contributing
 
 Contributions are very welcome, especially new detection rules, popular-package list
