@@ -15,7 +15,7 @@ import sys
 from . import __version__
 from .engine import scan_path
 from .models import Severity
-from .report import RENDERERS, render_text
+from .report import RENDERERS, render_rules_markdown, render_text
 from .rules import ALL_RULES
 from .scanners import ALL_SCANNERS
 from .typosquat import find_typosquat_target
@@ -54,7 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--summary-file", help="also append a Markdown summary here (e.g. $GITHUB_STEP_SUMMARY)")
     s.add_argument("--no-color", action="store_true", help="disable ANSI colours")
 
-    sub.add_parser("rules", help="list every detection rule")
+    r = sub.add_parser("rules", help="list every detection rule")
+    r.add_argument("--markdown", action="store_true", help="print the rule catalogue as Markdown")
 
     c = sub.add_parser("check-name", help="check whether a package name looks like a typosquat")
     c.add_argument("name")
@@ -63,10 +64,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows consoles default to a legacy code page that cannot encode ✔ or emoji.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower() not in ("utf-8", "utf8"):
+            stream.reconfigure(errors="replace")
     parser = build_parser()
     args = parser.parse_args(argv)
 
     if args.command == "rules":
+        if args.markdown:
+            sys.stdout.write(render_rules_markdown())
+            return 0
         for r in ALL_RULES:
             print(f"{r.id}  {r.severity.label:8}  {r.name}\n        {r.description}")
         return 0

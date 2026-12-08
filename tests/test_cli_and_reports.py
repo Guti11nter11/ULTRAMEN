@@ -51,7 +51,7 @@ def test_json_output(capsys):
 def test_sarif_output(tmp_path):
     out = tmp_path / "r.sarif"
     main(["scan", str(DEMO), "-f", "sarif", "-o", str(out)])
-    doc = json.loads(out.read_text())
+    doc = json.loads(out.read_text(encoding="utf-8"))
     run = doc["runs"][0]
     assert doc["version"] == "2.1.0"
     rule_ids = [r["id"] for r in run["tool"]["driver"]["rules"]]
@@ -66,7 +66,7 @@ def test_sarif_output(tmp_path):
 def test_markdown_summary_file(tmp_path, capsys):
     summary = tmp_path / "summary.md"
     main(["scan", str(DEMO), "--summary-file", str(summary), "--no-color"])
-    text = summary.read_text()
+    text = summary.read_text(encoding="utf-8")
     assert text.startswith("## 🛡️ ULTRAMEN")
     assert "| Severity | Rule |" in text
 
@@ -90,7 +90,7 @@ def test_ignore_file_and_inline(tmp_path):
     before = scan_path(root)
     (root / ".ultramenignore").write_text("scripts/**\nrule:UM101 package.json\nrule:UM105\n")
     req = root / "requirements.txt"
-    req.write_text(req.read_text().replace("reqeusts==2.31.0", "reqeusts==2.31.0  # ultramen:ignore UM101"))
+    req.write_text(req.read_text(encoding="utf-8").replace("reqeusts==2.31.0", "reqeusts==2.31.0  # ultramen:ignore UM101"))
     after = scan_path(root)
     assert not any(f.path.startswith("scripts/") for f in after.findings)
     assert not any(f.rule.id == "UM101" and f.path in ("package.json", "requirements.txt") for f in after.findings)
@@ -124,3 +124,18 @@ def test_check_name(name, code, capsys):
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     assert "UM403" in capsys.readouterr().out
+
+
+def test_rules_doc_in_sync():
+    from ultramen.report import render_rules_markdown
+
+    doc = Path(__file__).resolve().parent.parent / "docs" / "RULES.md"
+    assert doc.read_text(encoding="utf-8") == render_rules_markdown(), "run: ultramen rules --markdown > docs/RULES.md"
+
+
+def test_terminal_escapes_from_scanned_files_are_neutralised(project, capsys):
+    root = project({"requirements.txt": "flask  # \x1b]0;pwned\x07\x1b[2J‮\n"})
+    main(["scan", str(root), "--no-color", "--fail-on", "none"])
+    out = capsys.readouterr().out
+    assert "\x1b" not in out and "\x07" not in out and "‮" not in out
+    assert "\\x1b" in out

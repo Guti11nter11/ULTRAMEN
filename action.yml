@@ -1,0 +1,56 @@
+name: "ULTRAMEN supply-chain scan"
+description: "Detect typosquats, malicious install scripts, leaked secrets and GitHub Actions misconfigurations. Outputs SARIF for code scanning."
+author: "ULTRAMEN contributors"
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  path:
+    description: "Directory or file to scan."
+    default: "."
+  fail-on:
+    description: "Fail the step when a finding is at or above this severity (critical, high, medium, low, none)."
+    default: "high"
+  min-severity:
+    description: "Hide findings below this severity."
+    default: "low"
+  sarif-file:
+    description: "Where to write the SARIF report (upload it with github/codeql-action/upload-sarif)."
+    default: "ultramen.sarif"
+  extra-args:
+    description: "Additional arguments for `ultramen scan`, e.g. `--ignore-rule UM105 --only actions`."
+    default: ""
+
+outputs:
+  sarif-file:
+    description: "Path of the generated SARIF report."
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install ULTRAMEN
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python3 -m pip install --quiet --disable-pip-version-check "$ACTION_PATH"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      # Inputs are passed through env vars, never interpolated into the script,
+      # so a malicious input cannot inject shell commands (see rule UM402).
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        MIN_SEVERITY: ${{ inputs.min-severity }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+        EXTRA_ARGS: ${{ inputs.extra-args }}
+      run: |
+        read -r -a extra <<< "$EXTRA_ARGS"
+        ultramen scan "$SCAN_PATH" --format sarif --output "$SARIF_FILE" \
+          --min-severity "$MIN_SEVERITY" --fail-on none "${extra[@]}"
+        echo "sarif-file=$SARIF_FILE" >> "$GITHUB_OUTPUT"
+        ultramen scan "$SCAN_PATH" --min-severity "$MIN_SEVERITY" --fail-on "$FAIL_ON" \
+          --summary-file "$GITHUB_STEP_SUMMARY" "${extra[@]}"

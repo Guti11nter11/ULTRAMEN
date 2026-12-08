@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability in ULTRAMEN
+    url: https://github.com/Guti11nter11/ULTRAMEN/security/advisories/new
+    about: Please report vulnerabilities privately.

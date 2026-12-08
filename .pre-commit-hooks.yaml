@@ -1,0 +1,7 @@
+- id: ultramen
+  name: ULTRAMEN supply-chain scan
+  description: Detect typosquats, malicious install scripts, leaked secrets and insecure GitHub Actions.
+  entry: ultramen scan
+  language: python
+  pass_filenames: false
+  always_run: true

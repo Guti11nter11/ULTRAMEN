@@ -1,0 +1,3 @@
+# The demo project and test suite intentionally contain insecure patterns.
+examples/**
+tests/**
