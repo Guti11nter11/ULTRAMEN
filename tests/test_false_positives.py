@@ -8,6 +8,7 @@
 """
 
 import os
+import re
 import sysconfig
 from pathlib import Path
 
@@ -39,10 +40,13 @@ def test_stdlib_test_keys_are_all_detected(stdlib_result):
     certdata = STDLIB / "test" / "certdata"
     if not certdata.is_dir():
         pytest.skip("CPython test suite not installed on this interpreter")
+    # A key "counts" when its header is followed by base64 key material. CPython's
+    # badkey.pem deliberately holds placeholder text instead and must not be flagged.
+    real_key = re.compile(r"PRIVATE KEY-----\r?\n(?:Proc-Type:.*\n.*\n\r?\n)?[A-Za-z0-9+/]{40,}")
     expected = {
         f"test/certdata/{p.name}"
         for p in certdata.glob("*.pem")
-        if "PRIVATE KEY-----" in p.read_text(encoding="utf-8", errors="replace")
+        if real_key.search(p.read_text(encoding="utf-8", errors="replace"))
     }
     found = {f.path for f in stdlib_result.findings if f.rule.id == "UM302"}
     assert expected and expected <= found
