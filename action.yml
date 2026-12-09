@@ -1,5 +1,5 @@
 name: "ULTRAMEN supply-chain scan"
-description: "Detect typosquats, malicious install scripts, leaked secrets and GitHub Actions misconfigurations. Outputs SARIF for code scanning."
+description: "Scan npm, PyPI and GitHub Actions for typosquats, malicious install scripts, leaked secrets and workflow injection."
 author: "ULTRAMEN contributors"
 branding:
   icon: "shield"
